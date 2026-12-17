@@ -1,2 +1,2 @@
 """WhatsApp ADK Service — Termii inbound → Google ADK agent → Termii reply + signed JWT handoff."""
-__version__ = "1.0.0"
+__version__ = "2.0.0"

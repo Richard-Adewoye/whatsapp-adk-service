@@ -1,6 +1,6 @@
 # --- Core ---
-fastapi>=0.110,<1.0
-uvicorn[standard]>=0.27,<1.0
+fastapi>=0.115,<1.0        # google-adk 1.10.0 requires >=0.115.0
+uvicorn>=0.34,<1.0         # plain uvicorn (no [standard] extras); ADK pins >=0.34
 pydantic>=2.6,<3.0
 
 # --- HTTP client (Termii send) ---
@@ -10,8 +10,19 @@ httpx>=0.27,<1.0
 PyJWT>=2.8,<3.0
 
 # --- Google ADK + LiteLLM (OpenRouter) ---
-google-adk>=0.1.0,<2.0
-litellm>=1.40,<2.0
+# F1: pinned to 1.10.0 — the exact version whose published wheel source was
+# verified for the APIs used in app/agent.py:
+#   * from google.adk.tools import ToolContext (no user_id/session property;
+#     read via _invocation_context.user_id / _invocation_context.session.id)
+#   * from google.adk.agents import Agent (LlmAgent alias)
+#   * from google.adk.models.lite_llm import LiteLlm
+#   * InMemorySessionService.create_session/get_session are coroutines
+#   * Runner(app_name=, agent=, session_service=) + Runner.run_async
+# Do not bump past 1.10.0 without re-verifying the ToolContext surface.
+google-adk==1.10.0
+# LiteLLM is required by google-adk's LiteLlm model (>=1.63.11 per its
+# extensions extra); the explicit pin keeps the OpenRouter provider stable.
+litellm>=1.63.11,<2.0
 
-# --- Server (optional, for prod) ---
-gunicorn>=21.2,<23.0
+# --- Tests (used locally / in CI; harmless at runtime) ---
+pytest>=8.0

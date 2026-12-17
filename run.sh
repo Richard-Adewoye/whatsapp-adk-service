@@ -16,7 +16,13 @@ if [ -f .env ]; then
 fi
 
 : "${TERMII_API_KEY:?TERMII_API_KEY must be set}"
-: "${JWT_SECRET:?JWT_SECRET must be set}"
+
+# These are not hard-required to boot (the service degrades gracefully and
+# logs warnings), but warn loudly if missing.
+[ -z "${TERMII_BASE_URL:-}" ] && echo "WARNING: TERMII_BASE_URL is empty — Termii sends will fail." >&2
+[ -z "${TERMII_DEVICE_ID:-}" ] && echo "WARNING: TERMII_DEVICE_ID is empty — Termii sends will fail." >&2
+[ -z "${JWT_SECRET:-}" ] && echo "WARNING: JWT_SECRET is empty — handoff links will fail." >&2
+[ -z "${OPENROUTER_API_KEY:-}" ] && echo "WARNING: OPENROUTER_API_KEY is empty — agent replies will fail." >&2
 
 export PYTHONUNBUFFERED=1
 exec uvicorn app.main:app --host 0.0.0.0 --port 8000 "$@"

@@ -1,8 +1,8 @@
 """JWT creation and verification for handoff links.
 
-The token encodes the phone number (``sub``) and an opaque session id
-(``sid``). The web app that receives the link calls ``GET /api/context?t=...``
-to exchange it for the full conversation history and session state.
+The token encodes the phone number (``sub``) and the session id (``sid``).
+The web app that receives the link calls ``GET /api/context?t=...`` to
+exchange it for the full conversation history and session state.
 """
 from __future__ import annotations
 
@@ -11,13 +11,24 @@ import uuid
 from typing import Any, Dict, Optional
 
 import jwt
-from jwt.exceptions import InvalidTokenError, ExpiredSignatureError
+from jwt.exceptions import ExpiredSignatureError, InvalidTokenError
 
 from .config import Settings
 
 
 class HandoffTokenError(Exception):
     """Raised when a handoff token is missing, malformed, expired or invalid."""
+
+
+def token_prefix(token: str) -> str:
+    """Return the first 8 chars of a token, for safe logging only.
+
+    Never log full tokens. Use this whenever you need to reference a token
+    in a log line.
+    """
+    if not token:
+        return "<empty>"
+    return token[:8]
 
 
 def create_handoff_token(
@@ -66,6 +77,11 @@ def verify_handoff_token(settings: Settings, token: str) -> Dict[str, Any]:
 
     Raises :class:`HandoffTokenError` on any failure so callers can map it
     to a 401/400 without importing PyJWT's exception hierarchy.
+
+    Note: this only verifies the signature and claims. Callers must ALSO
+    confirm the token is registered in the :class:`~app.store.SessionStore`
+    (i.e. it was actually minted by us, not just any JWT signed with the
+    same secret) before serving context.
     """
     if not settings.jwt_secret:
         raise HandoffTokenError("JWT_SECRET is not configured.")
